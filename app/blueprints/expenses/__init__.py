@@ -347,11 +347,13 @@ def _upsert_expense(expense=None):
         flash('Debes seleccionar una categoría para el gasto.', 'danger')
         return redirect(request.url)
     cost_center_id = request.form.get('cost_center_id') or None
-    if cost_center_id:
-        cc = CostCenter.query.filter_by(id=cost_center_id, company_id=current_user.company_id).first()
-        if not cc:
-            flash('El centro de costo seleccionado no es válido.', 'danger')
-            return redirect(redirect_endpoint)
+    if not cost_center_id:
+        flash('Debes seleccionar un centro de costo para el gasto.', 'danger')
+        return redirect(redirect_endpoint)
+    cc = CostCenter.query.filter_by(id=cost_center_id, company_id=current_user.company_id).first()
+    if not cc:
+        flash('El centro de costo seleccionado no es válido.', 'danger')
+        return redirect(redirect_endpoint)
     description = request.form.get('description', '')
     receipt_time = _parse_time(request.form.get('receipt_time'))
     distance_km = _parse_non_negative_decimal(request.form.get('distance_km'))

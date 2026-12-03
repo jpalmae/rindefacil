@@ -1115,11 +1115,16 @@ def expenses_create():
         )
 
     cost_center_id = _uuid_or_none(data.get("cost_center_id")) or user.cost_center_id
-    if cost_center_id is not None:
-        from app.models.cost_center import CostCenter
+    if cost_center_id is None:
+        return _error(
+            "El centro de costo es obligatorio: envia cost_center_id o asigna uno al usuario en su perfil.",
+            status=422,
+            code="validation_error",
+        )
+    from app.models.cost_center import CostCenter
 
-        if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
-            return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
+    if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
+        return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
 
     try:
         expense = Expense(
@@ -1914,11 +1919,12 @@ def expense_update(expense_id):
 
     if "cost_center_id" in data:
         cost_center_id = _uuid_or_none(data.get("cost_center_id"))
-        if cost_center_id:
-            from app.models.cost_center import CostCenter
+        if not cost_center_id:
+            return _error("El centro de costo es obligatorio y no puede vaciarse.", status=422, code="validation_error")
+        from app.models.cost_center import CostCenter
 
-            if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
-                return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
+        if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
+            return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
         expense.cost_center_id = cost_center_id
         changes["cost_center_id"] = True
 

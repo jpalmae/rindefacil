@@ -648,6 +648,11 @@ def submit(id):
         flash('Acción no permitida.', 'danger')
         return redirect(url_for('reports.show', id=id))
         
+    missing_cc = [e for e in report.expenses if e.cost_center_id is None]
+    if missing_cc:
+        flash(f"{len(missing_cc)} gasto(s) de esta rendición no tienen centro de costo. Edítalos para asignarlo antes de enviar.", 'danger')
+        return redirect(url_for('reports.show', id=id))
+        
     try:
         selected_flow = None
         info_response_comment = (request.form.get('info_response_comment') or '').strip()

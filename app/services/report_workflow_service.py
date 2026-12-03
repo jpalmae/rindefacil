@@ -137,6 +137,16 @@ def submit_report(report, user, info_response_comment=None):
     if report.user_id != user.id or report.status not in EDITABLE_REPORT_STATUSES:
         return False, "Esta rendición no se puede enviar en su estado actual."
 
+    missing_cc = [
+        e for e in report.expenses
+        if e.cost_center_id is None
+    ]
+    if missing_cc:
+        return False, (
+            f"{len(missing_cc)} gasto(s) de esta rendición no tienen centro de costo. "
+            "Edítalos para asignarlo antes de enviar."
+        )
+
     try:
         is_resubmitting_info = report.status == ReportStatus.NEEDS_INFO
 

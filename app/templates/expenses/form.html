@@ -200,9 +200,9 @@
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Centro de costo</label>
-                        <select name="cost_center_id" id="cost_center_id" class="input">
-                            <option value="">Sin centro de costo</option>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Centro de costo <span class="text-danger">*</span></label>
+                        <select name="cost_center_id" id="cost_center_id" class="input" required>
+                            <option value="">Seleccione un centro de costo</option>
                             {% for cc in cost_centers %}
                             <option value="{{ cc.id }}" {% if expense and expense.cost_center_id == cc.id %}selected{% elif not expense and current_user.cost_center_id == cc.id %}selected{% endif %}>{{ cc.name }}</option>
                             {% endfor %}

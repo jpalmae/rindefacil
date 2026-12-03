@@ -15,6 +15,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models.category import Category
+from app.models.cost_center import CostCenter
 from app.models.expense import Expense, ExpenseCurrency, ExpenseStatus
 from app.models.report import Report, ReportSettlementType, ReportStatus
 from app.models.whatsapp import WhatsappSession
@@ -113,6 +114,10 @@ def handle_action(session, user, action_id, title):
         if state != EXP_EDIT_FIELD:
             return None
         return receive_category(session, user, action_id.split(":", 1)[1])
+    if action_id.startswith("exp_editcc:"):
+        if state != EXP_EDIT_FIELD:
+            return None
+        return receive_cost_center(session, user, action_id.split(":", 1)[1])
     if action_id == "rep_settle_reimburse":
         if state != REP_SETTLEMENT:
             return None
@@ -197,6 +202,8 @@ def _first_missing_field(user, d):
         return "description"
     if not _resolve_category(user, d.get("category") or ""):
         return "category"
+    if not user.cost_center_id and not d.get("cost_center_id"):
+        return "cost_center"
     return None
 
 
@@ -235,6 +242,8 @@ def advance_flow(session, user, confirmation_text=None):
         )
     if missing == "category":
         return ask_category_list(session, user, d)
+    if missing == "cost_center":
+        return ask_cost_center_list(session, user, d)
 
     if d.get("latitude") is None or d.get("longitude") is None:
         _set_state(session, EXP_AWAIT_LOCATION, draft=d)
@@ -258,6 +267,42 @@ def ask_category_list(session, user, d):
     rows = [{"id": f"exp_editcat:{c.id}", "title": c.name[:24]} for c in categories]
     return kapso_service.send_list(session.phone, "Elige la categoría del gasto:", "Elegir",
                                    [{"title": "Categorías", "rows": rows}])
+
+
+def ask_cost_center_list(session, user, d):
+    centers = (
+        CostCenter.query
+        .filter_by(company_id=user.company_id)
+        .order_by(CostCenter.name)
+        .limit(10)
+        .all()
+    )
+    if not centers:
+        _clear_state(session)
+        return kapso_service.send_text(
+            session.phone,
+            "⚠️ Tu empresa no tiene centros de costo y ahora son obligatorios para rendir. "
+            "Pídele al administrador crearlos (Panel Admin → Centros de Costo).",
+        )
+    _set_state(session, EXP_EDIT_FIELD, draft=d, field="cost_center")
+    rows = [{"id": f"exp_editcc:{c.id}", "title": c.name[:24]} for c in centers]
+    return kapso_service.send_list(session.phone, "Elige el centro de costo del gasto:", "Elegir",
+                                   [{"title": "Centros de costo", "rows": rows}])
+
+
+def receive_cost_center(session, user, cc_id):
+    center = CostCenter.query.filter_by(id=cc_id, company_id=user.company_id).first()
+    if not center:
+        return ask_cost_center_list(session, user, _draft(session))
+    d = _draft(session)
+    d["cost_center_id"] = str(center.id)
+    # Se persiste en el perfil: el bot solo pregunta una vez por usuario.
+    user.cost_center_id = center.id
+    db.session.commit()
+    return advance_flow(
+        session, user,
+        confirmation_text=f"✅ Centro de costo: *{center.name}* (queda como tu default)",
+    )
 
 
 def receive_category(session, user, category_id):
