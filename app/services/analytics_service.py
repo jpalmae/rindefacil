@@ -80,8 +80,14 @@ def _money(value):
 # ---------------------------------------------------------------------------
 
 def get_kpis(user, filters):
-    date_from = _parse_date(filters.get("date_from")) or date.today() - timedelta(days=30)
-    date_to = _parse_date(filters.get("date_to")) or date.today()
+    # Defaults de 30 días también para el query base (no solo el período previo):
+    # sin esto, la API sin fechas muestra el histórico completo.
+    if not filters.get("date_from") or not filters.get("date_to"):
+        filters = dict(filters)
+        filters.setdefault("date_from", (date.today() - timedelta(days=30)).isoformat())
+        filters.setdefault("date_to", date.today().isoformat())
+    date_from = _parse_date(filters.get("date_from"))
+    date_to = _parse_date(filters.get("date_to"))
 
     base_filter = _apply_filters(db.session.query(Expense), user, filters)
     row = base_filter.with_entities(
