@@ -325,6 +325,7 @@ def _serialize_expense(expense):
         "client_partner": expense.client_partner,
         "description": expense.description,
         "status": expense.status,
+        "cost_center_id": str(expense.cost_center_id) if expense.cost_center_id else None,
         "category": {
             "id": str(expense.category.id),
             "name": expense.category.name,
@@ -1113,6 +1114,13 @@ def expenses_create():
             code="validation_error",
         )
 
+    cost_center_id = _uuid_or_none(data.get("cost_center_id")) or user.cost_center_id
+    if cost_center_id is not None:
+        from app.models.cost_center import CostCenter
+
+        if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
+            return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
+
     try:
         expense = Expense(
             user_id=user.id,
@@ -1126,6 +1134,7 @@ def expenses_create():
             date=date_value,
             receipt_time=receipt_time,
             category_id=category_id,
+            cost_center_id=cost_center_id,
             description=description,
             status=ExpenseStatus.DRAFT,
             receipt_url=receipt_url,
@@ -1902,6 +1911,16 @@ def expense_update(expense_id):
         else:
             return _error("Debes indicar una categoria valida.", status=422, code="validation_error")
         changes["category_id"] = True
+
+    if "cost_center_id" in data:
+        cost_center_id = _uuid_or_none(data.get("cost_center_id"))
+        if cost_center_id:
+            from app.models.cost_center import CostCenter
+
+            if not CostCenter.query.filter_by(id=cost_center_id, company_id=user.company_id).first():
+                return _error("Centro de costo invalido para esta empresa.", status=422, code="validation_error")
+        expense.cost_center_id = cost_center_id
+        changes["cost_center_id"] = True
 
     # Si el gasto está en una rendición borrador, recalcular el total
     if expense.report_id and changes:

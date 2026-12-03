@@ -374,8 +374,8 @@ def reporteria():
         flash('No tienes acceso a la reportería.', 'danger')
         return redirect(url_for('dashboard.index'))
 
-    # Filtros
-    date_from = request.args.get('date_from') or (datetime.utcnow().replace(day=1)).strftime('%Y-%m-%d')
+    # Filtros: default últimos 30 días (mes corriente se ve vacío los primeros días)
+    date_from = request.args.get('date_from') or (datetime.utcnow() - timedelta(days=30)).strftime('%Y-%m-%d')
     date_to = request.args.get('date_to') or datetime.utcnow().strftime('%Y-%m-%d')
     filters = {
         'date_from': date_from,

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from flask import current_app
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 
 from app.extensions import db
@@ -80,7 +80,7 @@ def _money(value):
 # ---------------------------------------------------------------------------
 
 def get_kpis(user, filters):
-    date_from = _parse_date(filters.get("date_from")) or date.today().replace(day=1)
+    date_from = _parse_date(filters.get("date_from")) or date.today() - timedelta(days=30)
     date_to = _parse_date(filters.get("date_to")) or date.today()
 
     base_filter = _apply_filters(db.session.query(Expense), user, filters)
@@ -236,9 +236,17 @@ def get_by_status(user, filters):
 
 def get_report_funnel(user, filters):
     scope_ids = _scope_user_ids(user)
+    date_from = _parse_date(filters.get("date_from"))
+    date_to = _parse_date(filters.get("date_to"))
+
     q = Report.query.filter(Report.company_id == user.company_id)
     if scope_ids is not None:
         q = q.filter(Report.user_id.in_(scope_ids))
+    # Los borradores nunca se envían: cuentan siempre como trabajo en curso.
+    if date_from:
+        q = q.filter(or_(Report.submitted_at >= date_from, Report.submitted_at.is_(None)))
+    if date_to:
+        q = q.filter(or_(Report.submitted_at < date_to + timedelta(days=1), Report.submitted_at.is_(None)))
     rows = q.with_entities(Report.status, func.count(Report.id)).group_by(Report.status).all()
     return {r[0]: r[1] for r in rows}
 

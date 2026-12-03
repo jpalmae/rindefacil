@@ -555,6 +555,7 @@ def create_expense(session, user):
         date=expense_date,
         receipt_time=receipt_time,
         category_id=category.id,
+        cost_center_id=user.cost_center_id,
         description=d.get("description"),
         receipt_url=d.get("receipt_url"),
         gps_latitude=gps_lat.quantize(Decimal("0.0000001")),

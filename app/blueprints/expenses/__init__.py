@@ -12,6 +12,7 @@ from werkzeug.utils import secure_filename
 
 from app.extensions import db
 from app.models.category import Category
+from app.models.cost_center import CostCenter
 from app.models.expense import Expense, ExpenseCurrency, ExpenseStatus, ExpenseType
 from app.models.report import ReportStatus
 from app.services.audit_service import log_action
@@ -299,6 +300,7 @@ def _expense_form_context(expense=None):
     allowed = company.allowed_expense_currencies
     return {
         'categories': Category.query.filter_by(company_id=current_user.company_id).all(),
+        'cost_centers': CostCenter.query.filter_by(company_id=current_user.company_id).order_by(CostCenter.name).all(),
         'currency_options': {c: ExpenseCurrency.CHOICES[c] for c in allowed if c in ExpenseCurrency.CHOICES},
         'default_currency': (expense.currency if expense else (company.base_currency or ExpenseCurrency.CLP)),
         'base_currency': company.base_currency or ExpenseCurrency.CLP,
@@ -344,6 +346,12 @@ def _upsert_expense(expense=None):
     if not category_id:
         flash('Debes seleccionar una categoría para el gasto.', 'danger')
         return redirect(request.url)
+    cost_center_id = request.form.get('cost_center_id') or None
+    if cost_center_id:
+        cc = CostCenter.query.filter_by(id=cost_center_id, company_id=current_user.company_id).first()
+        if not cc:
+            flash('El centro de costo seleccionado no es válido.', 'danger')
+            return redirect(redirect_endpoint)
     description = request.form.get('description', '')
     receipt_time = _parse_time(request.form.get('receipt_time'))
     distance_km = _parse_non_negative_decimal(request.form.get('distance_km'))
@@ -462,6 +470,7 @@ def _upsert_expense(expense=None):
         expense.date = expense_date
         expense.receipt_time = receipt_time
         expense.category_id = category_id
+        expense.cost_center_id = cost_center_id
         expense.description = description
         expense.expense_type = expense_type
         expense.gps_latitude = gps_latitude
