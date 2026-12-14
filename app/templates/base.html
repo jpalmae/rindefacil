@@ -7,6 +7,10 @@
     <title>{% block title %}{{ brand_app_name }}{% endblock %}</title>
     <!-- UnoCSS generated file -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/uno.css', v=(css_version|default(1, true))) }}">
+    {% if current_user.is_authenticated %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-viewer.css', v=build_info.git_sha) }}">
+    <script defer src="{{ url_for('static', filename='js/receipt-pdf.js', v=build_info.git_sha) }}"></script>
+    {% endif %}
     <!-- PWA -->
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <meta name="theme-color" content="#2563eb">
@@ -260,6 +264,7 @@
         receiptViewerOpen: false,
         receiptViewerUrl: '',
         receiptViewerIsPdf: false,
+        receiptViewerFile: null,
         initTheme() {
             try {
                 const saved = localStorage.getItem('sixrinde-theme');
@@ -289,16 +294,21 @@
                 } catch (_) {}
             }
         },
-        openReceiptViewer(url) {
+        openReceiptViewer(url, pdfFile = null) {
             if (!url) return;
-            this.receiptViewerUrl = url;
-            this.receiptViewerIsPdf = /\.pdf($|\?)/i.test(url);
+            const source = new URL(url, document.baseURI);
+            if (!['http:', 'https:', 'blob:'].includes(source.protocol)) return;
+            this.receiptViewerUrl = source.href;
+            this.receiptViewerFile = pdfFile;
+            this.receiptViewerIsPdf = !!pdfFile || /\.pdf$/i.test(source.pathname);
             this.receiptViewerOpen = true;
             document.body.classList.add('overflow-hidden');
+            this.$nextTick(() => this.$refs.closeReceipt.focus());
         },
         closeReceiptViewer() {
             this.receiptViewerOpen = false;
             this.receiptViewerUrl = '';
+            this.receiptViewerFile = null;
             this.receiptViewerIsPdf = false;
             document.body.classList.remove('overflow-hidden');
         }
@@ -504,19 +514,42 @@
 
     <!-- Global Receipt Viewer -->
     <div x-show="receiptViewerOpen" x-cloak @click.self="closeReceiptViewer()"
+        :class="{ 'receipt-pdf-open': receiptViewerIsPdf }"
         class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
-        <div class="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <button type="button" @click="closeReceiptViewer()"
-                class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 text-white hover:bg-black/75 flex items-center justify-center"
+        <div class="receipt-panel relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl overflow-hidden"
+            role="dialog" aria-label="Comprobante" aria-modal="true">
+            <button type="button" x-ref="closeReceipt" @click="closeReceiptViewer()"
+                class="absolute z-10 rounded-full bg-black/60 text-white hover:bg-black/75 flex items-center justify-center"
                 aria-label="Cerrar">
                 <span class="i-heroicons-x-mark text-lg"></span>
             </button>
 
-            <template x-if="receiptViewerIsPdf">
-                <iframe :src="receiptViewerUrl" class="w-full h-full border-0" title="Comprobante PDF"></iframe>
+            <template x-if="receiptViewerOpen && receiptViewerIsPdf">
+                <div class="receipt-pdf" x-data="receiptPdf()" x-effect="loadPdf(receiptViewerFile || receiptViewerUrl)">
+                    <div class="receipt-links">
+                        <a :href="receiptViewerUrl" target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
+                        <a :href="receiptViewerUrl" :download="receiptViewerFile?.name || ''">Descargar</a>
+                    </div>
+                    <div class="receipt-page">
+                        <p role="status" x-show="loading || error"
+                            x-text="error ? error + ' Puedes abrir el original o descargarlo.' : 'Cargando PDF…'"></p>
+                        <canvas x-ref="pdfCanvas" x-show="!loading && !error" :style="{width: zoom + '%'}"
+                            :aria-label="`Página ${pageNumber} de ${pageCount}`"></canvas>
+                    </div>
+                    <div class="receipt-controls" x-show="pageCount">
+                        <button type="button" aria-label="Página anterior" :disabled="loading || pageNumber <= 1"
+                            @click="showPage(pageNumber - 1)">‹</button>
+                        <span aria-live="polite" x-text="`${pageNumber} / ${pageCount}`"></span>
+                        <button type="button" aria-label="Página siguiente" :disabled="loading || pageNumber >= pageCount"
+                            @click="showPage(pageNumber + 1)">›</button>
+                        <button type="button" aria-label="Reducir" :disabled="zoom <= 100" @click="zoom -= 50">−</button>
+                        <button type="button" class="receipt-zoom" aria-label="Ajustar al ancho" @click="zoom = 100" x-text="zoom + '%'"></button>
+                        <button type="button" aria-label="Ampliar" :disabled="zoom >= 300" @click="zoom += 50">+</button>
+                    </div>
+                </div>
             </template>
 
-            <template x-if="!receiptViewerIsPdf">
+            <template x-if="receiptViewerOpen && !receiptViewerIsPdf">
                 <div class="w-full h-full bg-gray-900/95 p-2 sm:p-4 flex items-center justify-center">
                     <img :src="receiptViewerUrl" class="max-w-full max-h-full object-contain rounded-lg"
                         alt="Comprobante" />

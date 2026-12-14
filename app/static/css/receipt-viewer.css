@@ -1,0 +1,117 @@
+.receipt-panel {
+    min-width: 0;
+}
+
+.receipt-panel > button {
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 44px;
+    height: 44px;
+    border: 0;
+}
+
+.receipt-pdf {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.receipt-links,
+.receipt-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+}
+
+.receipt-links {
+    padding-right: 3.5rem;
+}
+
+.receipt-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.receipt-page {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-base);
+}
+
+.receipt-page canvas,
+.receipt-thumbnail canvas {
+    display: block;
+    max-width: none;
+    height: auto;
+}
+
+.receipt-thumbnail canvas {
+    height: 100%;
+    object-fit: contain;
+}
+
+.receipt-thumbnail + p {
+    margin: 0.25rem 0 2.5rem;
+}
+
+.receipt-page p,
+.receipt-thumbnail p {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.receipt-controls {
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-controls button {
+    min-width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 0.75rem;
+    color: var(--primary);
+    background: var(--primary-soft);
+    font-size: 1.5rem;
+    touch-action: manipulation;
+    cursor: pointer;
+}
+
+.receipt-controls button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.receipt-controls .receipt-zoom {
+    font-size: inherit;
+    background: transparent;
+}
+
+@media (max-width: 640px), (max-height: 540px) {
+    .receipt-pdf-open {
+        width: 100vw;
+        height: 100dvh;
+        padding: 0;
+    }
+
+    .receipt-pdf-open .receipt-panel {
+        height: 100%;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        border-radius: 0;
+    }
+
+    .receipt-controls {
+        gap: 0.25rem;
+        justify-content: space-evenly;
+    }
+}

@@ -83,8 +83,8 @@
                             class="relative flex flex-col items-center justify-center w-full px-4 transition-all duration-200 bg-white border-2 border-dashed border-gray-300 rounded-2xl overflow-hidden group-hover:bg-primary-50 group-hover:border-primary cursor-pointer"
                             :class="isPdfFile() ? 'h-64 md:h-80' : 'h-28 md:h-32'"
                             role="button" tabindex="0" @click="handleReceiptAreaClick"
-                            @keydown.enter.prevent="handleReceiptAreaClick"
-                            @keydown.space.prevent="handleReceiptAreaClick">
+                            @keydown.enter.self.prevent="handleReceiptAreaClick"
+                            @keydown.space.self.prevent="handleReceiptAreaClick">
 
                             <template x-if="imagePreviewUrl && !isPdfFile()">
                                 <div class="w-full h-full flex items-center justify-center overflow-hidden bg-white/70 p-2">
@@ -94,17 +94,14 @@
                             </template>
 
                             <template x-if="imagePreviewUrl && isPdfFile()">
-                                <div class="w-full h-full bg-gray-100 p-2 md:p-3">
-                                    <div class="relative w-full h-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                                        <iframe :src="pdfPreviewUrl()" class="w-full h-full border-0 pointer-events-none bg-white" title="Vista previa del comprobante PDF"></iframe>
-                                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-3 py-3 text-white">
-                                            <div class="flex items-center gap-2">
-                                                <span class="i-heroicons-document-text text-lg"></span>
-                                                <p class="text-sm font-medium truncate" x-text="fileName"></p>
-                                            </div>
-                                            <p class="mt-1 text-xs text-white/80">Vista previa de la primera página. Toca para abrir más grande.</p>
-                                        </div>
+                                <div class="w-full h-full flex flex-col p-2" x-data="receiptPdf(true)"
+                                    x-effect="loadPdf(selectedFile || imagePreviewUrl)">
+                                    <div class="receipt-thumbnail flex-1 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
+                                        <p role="status" x-show="loading || error" x-text="error || 'Cargando PDF…'"></p>
+                                        <canvas x-ref="pdfCanvas" class="w-full" x-show="!loading && !error"
+                                            aria-label="Primera página del comprobante PDF"></canvas>
                                     </div>
+                                    <p class="text-sm font-medium truncate" x-text="fileName"></p>
                                 </div>
                             </template>
 
@@ -129,33 +126,12 @@
                             </div>
                             <input type="file" name="receipt" id="receipt"
                                 class="hidden" accept="image/*,.pdf" x-ref="receipt"
-                                @change="handleFileUpload($event)">
+                                @click.stop @change="handleFileUpload($event)">
                         </div>
                     </div>
                     <p x-show="ocrMessage" x-cloak class="mt-2 text-sm"
                         :class="ocrMessageType === 'error' ? 'text-danger-dark' : (ocrMessageType === 'success' ? 'text-success-dark' : 'text-gray-600')"
                         x-text="ocrMessage"></p>
-                </div>
-
-                <div x-show="previewModalOpen && fileName" x-cloak @click.self="closePreviewModal()"
-                    class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div class="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl">
-                        <button type="button" @click="closePreviewModal()"
-                            class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 text-white hover:bg-black/75 flex items-center justify-center"
-                            aria-label="Cerrar">
-                            <span class="i-heroicons-x-mark text-lg"></span>
-                        </button>
-
-                        <template x-if="isPdfFile()">
-                            <iframe :src="imagePreviewUrl" class="w-full h-full border-0" title="Comprobante"></iframe>
-                        </template>
-                        <template x-if="!isPdfFile()">
-                            <div class="w-full h-full bg-gray-900 p-4 flex items-center justify-center">
-                                <img :src="imagePreviewUrl" alt="Comprobante ampliado"
-                                    style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; image-orientation: from-image;" />
-                            </div>
-                        </template>
-                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -327,7 +303,6 @@
             exchangeRateMessage: '',
             ocrMessage: '',
             ocrMessageType: 'info',
-            previewModalOpen: false,
             gpsLatitude: initialExpense.gpsLatitude || '',
             gpsLongitude: initialExpense.gpsLongitude || '',
             gpsAccuracyM: initialExpense.gpsAccuracyM || '',
@@ -343,7 +318,6 @@
                     URL.revokeObjectURL(this.imagePreviewUrl);
                 }
                 this.imagePreviewUrl = null;
-                this.previewModalOpen = false;
             },
 
             currencySymbol() {
@@ -498,18 +472,9 @@
                 return Boolean(this.fileName && this.fileName.toLowerCase().endsWith('.pdf'));
             },
 
-            pdfPreviewUrl() {
-                if (!this.imagePreviewUrl || !this.isPdfFile()) return '';
-                return `${this.imagePreviewUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
-            },
-
             openPreviewModal() {
                 if (!this.fileName || !this.imagePreviewUrl) return;
-                this.previewModalOpen = true;
-            },
-
-            closePreviewModal() {
-                this.previewModalOpen = false;
+                this.openReceiptViewer(this.imagePreviewUrl, this.isPdfFile() ? this.selectedFile : null);
             },
 
             handleReceiptAreaClick() {
@@ -542,7 +507,6 @@
                 this.exchangeRateMessage = '';
                 this.ocrMessage = '';
                 this.ocrMessageType = 'info';
-                this.previewModalOpen = false;
                 this.applyInitialValuesToInputs();
                 if (this.expenseType === 'mileage') {
                     this.recalculateMileageAmount();
@@ -665,11 +629,9 @@
 
                 this.selectedFile = file;
                 this.fileName = file.name;
-                if (file.type.startsWith('image/') || file.type === 'application/pdf') {
-                    this.clearPreview();
+                this.clearPreview();
+                if (file.type.startsWith('image/') || this.isPdfFile()) {
                     this.imagePreviewUrl = URL.createObjectURL(file);
-                } else {
-                    this.clearPreview();
                 }
 
                 this.runOcr();
