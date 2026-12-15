@@ -3,11 +3,12 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}{{ brand_app_name }}{% endblock %}</title>
     <!-- UnoCSS generated file -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/uno.css', v=(css_version|default(1, true))) }}">
     {% if current_user.is_authenticated %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css', v=build_info.git_sha) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/receipt-viewer.css', v=build_info.git_sha) }}">
     <script defer src="{{ url_for('static', filename='js/receipt-pdf.js', v=build_info.git_sha) }}"></script>
     {% endif %}
@@ -247,12 +248,6 @@
             border-color: var(--line) !important;
             backdrop-filter: blur(12px);
         }
-
-        .theme-picker {
-            background: var(--floating-bg);
-            border: 1px solid var(--line);
-            box-shadow: var(--card-shadow);
-        }
     </style>
 </head>
 
@@ -341,23 +336,23 @@
 
     {% if current_user.is_authenticated %}
     <!-- Navbar -->
-    <nav class="bg-white border-b border-gray-200 sticky top-0 z-40">
+    <nav class="app-header bg-white border-b border-gray-200 sticky top-0 z-40" aria-label="Principal">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
+            <div class="header-row flex justify-between h-16">
                 <!-- Logo & Nav -->
-                <div class="flex">
-                    <div class="flex-shrink-0 flex items-center gap-2">
+                <div class="header-left flex min-w-0">
+                    <div class="app-brand flex items-center gap-2 min-w-0">
                         {% if brand_icon_url %}
                         <img src="{{ brand_icon_href }}" alt="Ícono {{ brand_app_name }}"
                             class="h-8 w-8 rounded-lg object-cover border border-gray-200 bg-white p-0.5">
                         {% endif %}
                         {% if brand_logo_url %}
                         <img src="{{ brand_logo_url }}" alt="Logo {{ brand_app_name }}"
-                            class="h-8 max-w-[120px] object-contain rounded-md">
+                            class="brand-logo h-8 max-w-[120px] object-contain rounded-md">
                         {% endif %}
-                        <span class="text-xl font-bold text-primary">{{ brand_app_name }}</span>
+                        <span class="text-xl font-bold text-primary truncate">{{ brand_app_name }}</span>
                     </div>
-                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                    <div class="header-links hidden sm:ml-6 sm:flex sm:space-x-8">
                         <a href="{{ url_for('dashboard.index') }}"
                             class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Dashboard</a>
                         <a href="{{ url_for('expenses.index') }}"
@@ -377,11 +372,11 @@
                 </div>
 
                 <!-- Right side -->
-                <div class="flex items-center">
+                <div class="header-actions flex items-center">
                     <!-- Notifications Bell -->
-                    <div class="ml-3 relative" x-data="{ notifOpen: false }">
-                        <button @click="notifOpen = !notifOpen"
-                            class="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary relative">
+                    <div class="notifications relative" x-data="{ notifOpen: false }">
+                        <button type="button" @click="notifOpen = !notifOpen" :aria-expanded="notifOpen"
+                            class="header-button rounded-full text-gray-400 hover:text-gray-500 relative">
                             <span class="sr-only">Ver notificaciones</span>
                             <span class="i-heroicons-bell text-2xl"></span>
                             {% if unread_count > 0 %}
@@ -391,7 +386,7 @@
                         </button>
 
                         <div x-show="notifOpen" @click.outside="notifOpen = false"
-                            class="origin-top-right absolute right-0 mt-2 w-80 rounded-xl shadow-2xl bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50 overflow-hidden"
+                            class="notification-panel origin-top-right absolute right-0 mt-2 w-80 rounded-xl shadow-2xl bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50 overflow-hidden"
                             x-cloak x-transition>
                             <div
                                 class="px-4 py-3 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
@@ -441,26 +436,23 @@
                         </div>
                     </div>
 
-                    <div class="ml-3">
-                        <div class="theme-picker rounded-xl px-2 py-1.5">
-                            <label for="theme-select" class="sr-only">Tema Visual</label>
-                            <select id="theme-select" x-model="theme" @change="applyTheme(theme)"
-                                class="text-xs"
-                                style="min-width:98px; border:1px solid var(--line); border-radius:8px; background:var(--surface-1); color:var(--text-1); padding:5px 8px; outline:none;">
-                                <option value="executive">Executive</option>
-                                <option value="paper">Paper</option>
-                                <option value="midnight">Midnight</option>
-                                <option value="rose">Rose</option>
-                            </select>
-                        </div>
+                    <div class="theme-picker rounded-xl px-2 py-1.5">
+                        <label for="theme-select" class="sr-only">Tema visual</label>
+                        <span class="i-heroicons-swatch text-xl" aria-hidden="true"></span>
+                        <select id="theme-select" x-model="theme" @change="applyTheme(theme)" class="text-xs">
+                            <option value="executive">Executive</option>
+                            <option value="paper">Paper</option>
+                            <option value="midnight">Midnight</option>
+                            <option value="rose">Rose</option>
+                        </select>
                     </div>
 
-                    <div class="ml-3 relative" x-data="{ userMenuOpen: false }">
+                    <div class="relative" x-data="{ userMenuOpen: false }">
                         <div>
-                            <button @click="userMenuOpen = !userMenuOpen" type="button"
-                                class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                            <button @click="userMenuOpen = !userMenuOpen" type="button" :aria-expanded="userMenuOpen"
+                                class="header-button rounded-full text-sm"
                                 id="user-menu-button">
-                                <span class="sr-only">Open user menu</span>
+                                <span class="sr-only">Abrir menú de usuario</span>
                                 <div
                                     class="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold overflow-hidden">
                                     {% if current_user.avatar_url %}
@@ -473,7 +465,7 @@
                             </button>
                         </div>
                         <div x-show="userMenuOpen" @click.outside="userMenuOpen = false"
-                            class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none"
+                            class="user-panel origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none"
                             x-cloak>
                             <div class="px-4 py-2 border-b border-gray-100">
                                 <p class="text-sm font-medium text-gray-900 truncate">{{ current_user.full_name }}</p>
@@ -560,8 +552,8 @@
 
     {% if current_user.is_authenticated %}
     <!-- Bottom Navigation Bar (Mobile only) -->
-    <div class="sm:hidden fixed bottom-0 w-full bg-white/90 backdrop-blur-md border-t border-gray-200 shadow-nav z-50">
-        <div class="grid grid-cols-4 h-16">
+    <nav class="mobile-nav sm:hidden fixed inset-x-0 bottom-0 shadow-nav" aria-label="Navegación móvil">
+        <div class="grid grid-cols-4">
             <a href="{{ url_for('dashboard.index') }}"
                 class="{{ 'nav-item-active' if endpoint == 'dashboard.index' else 'nav-item' }}">
                 <span class="i-heroicons-home text-2xl mb-1"></span>
@@ -572,19 +564,20 @@
                 <span class="i-heroicons-document-text text-2xl mb-1"></span>
                 <span class="text-[10px] font-medium">Gastos</span>
             </a>
-            <div class="flex justify-center items-center relative -top-5">
-                <a href="{{ url_for('expenses.new') }}"
-                    class="flex items-center justify-center w-14 h-14 bg-primary text-white rounded-full shadow-premium hover:bg-primary-dark transition-transform active:scale-95">
-                    <span class="i-heroicons-plus text-2xl"></span>
-                </a>
-            </div>
+            <a href="{{ url_for('expenses.new') }}"
+                class="{{ 'nav-item-active' if endpoint == 'expenses.new' else 'nav-item' }}">
+                <span class="flex items-center justify-center w-8 h-8 mb-1 bg-primary text-white rounded-full">
+                    <span class="i-heroicons-plus text-xl"></span>
+                </span>
+                <span class="text-[10px] font-medium">Nuevo gasto</span>
+            </a>
             <a href="{{ url_for('reports.index') }}"
                 class="{{ 'nav-item-active' if endpoint == 'reports.index' else 'nav-item' }}">
                 <span class="i-heroicons-document-duplicate text-2xl mb-1"></span>
                 <span class="text-[10px] font-medium">Rendiciones</span>
             </a>
         </div>
-    </div>
+    </nav>
     {% endif %}
 
     <!-- Alpine.js -->

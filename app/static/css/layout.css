@@ -1,0 +1,213 @@
+.app-header {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+
+.header-actions,
+.header-links {
+    flex-shrink: 0;
+}
+
+.header-actions {
+    gap: 0.5rem;
+}
+
+.header-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.theme-picker {
+    background: var(--floating-bg);
+    border: 1px solid var(--line);
+    box-shadow: var(--card-shadow);
+}
+
+.theme-picker .i-heroicons-swatch {
+    display: none;
+}
+
+.theme-picker select {
+    min-width: 98px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-1);
+    color: var(--text-1);
+}
+
+.user-panel,
+.notification-panel {
+    max-height: calc(100dvh - 6rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* En horizontal y tablet los enlaces necesitan su propia fila. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .header-row {
+        height: auto;
+        flex-wrap: wrap;
+    }
+
+    .header-left {
+        display: contents;
+    }
+
+    .app-brand {
+        flex: 1;
+        height: 3.5rem;
+    }
+
+    .header-links {
+        order: 1;
+        width: 100%;
+        margin-left: 0;
+        justify-content: space-between;
+        min-height: 2.75rem;
+    }
+
+    .header-links > a + a {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 639.98px) {
+    :root {
+        --mobile-nav-height: 4.25rem;
+        --mobile-nav-space: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+        scroll-padding-bottom: var(--mobile-nav-space);
+    }
+
+    body {
+        margin: 0;
+    }
+
+    main.max-w-7xl {
+        padding-inline: 0.5rem;
+        padding-bottom: calc(var(--mobile-nav-space) + 1rem);
+    }
+
+    .header-row {
+        gap: 0.25rem;
+    }
+
+    .app-brand .brand-logo {
+        max-width: min(40%, 5rem);
+    }
+
+    .app-brand span {
+        font-size: clamp(1rem, 5vw, 1.25rem);
+    }
+
+    .header-actions {
+        gap: 0;
+    }
+
+    /* Se conserva el select nativo y toda el área del icono es pulsable. */
+    .theme-picker {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--text-muted);
+    }
+
+    .theme-picker .i-heroicons-swatch {
+        display: block;
+    }
+
+    .theme-picker select {
+        position: absolute;
+        inset: 0;
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        font-size: 1rem;
+    }
+
+    .theme-picker:focus-within {
+        outline: 2px solid var(--primary);
+    }
+
+    .notifications {
+        position: static;
+    }
+
+    .notification-panel {
+        top: 100%;
+        right: 0.5rem;
+        max-width: calc(100% - 1rem);
+    }
+
+    .mobile-nav {
+        z-index: 35;
+        background: var(--surface-1);
+        border-top: 1px solid var(--line);
+        padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    .mobile-nav a {
+        min-height: var(--mobile-nav-height);
+        text-decoration: none;
+        color: var(--text-muted);
+    }
+
+    .dashboard-intro,
+    .dashboard-stats {
+        margin-bottom: 1rem;
+    }
+
+    .dashboard-intro h1 {
+        margin: 0 0 0.5rem;
+        font-size: clamp(1.125rem, 6vw, 1.5rem);
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .dashboard-intro p {
+        margin: 0;
+    }
+
+    .dashboard-stats {
+        gap: 0.75rem;
+    }
+
+    .dashboard-stats .card {
+        padding: 1rem 1.25rem;
+    }
+
+    .dashboard-stats h3 {
+        margin-top: 0;
+    }
+
+    .dashboard-stats p {
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 639.98px) and (max-height: 620px) {
+    .dashboard-home {
+        padding-top: 0;
+    }
+
+    .dashboard-intro p {
+        font-size: 0.875rem;
+    }
+
+    .dashboard-stats .card {
+        padding-block: 0.75rem;
+    }
+}
