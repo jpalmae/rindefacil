@@ -351,7 +351,7 @@ def handle_image(session, message):
         fh.write(content)
     receipt_url = f"/static/uploads/{unique_name}"
 
-    ocr = extract_expense_data(file_path) or {}
+    ocr = extract_expense_data(file_path, company=user.company) or {}
 
     draft = {
         "receipt_path": file_path,

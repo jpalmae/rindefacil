@@ -462,7 +462,7 @@ def _extract_receipt_data_from_file(file_storage, user):
     file_storage.save(temp_path)
 
     try:
-        data = extract_expense_data(temp_path) or {}
+        data = extract_expense_data(temp_path, company=user.company) or {}
         if data.get("amount") is not None:
             normalized = _decimal_as_text(data.get("amount"))
             if normalized is not None:
@@ -999,7 +999,7 @@ def expenses_create():
             return file_error
 
         if analyze_receipt:
-            ocr_data = extract_expense_data(receipt_path) or {}
+            ocr_data = extract_expense_data(receipt_path, company=user.company) or {}
             if ocr_data:
                 # Moneda detectada por OCR (si el usuario no la envió explícita)
                 ocr_currency = (ocr_data.get("currency") or "").strip().upper()

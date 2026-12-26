@@ -681,7 +681,7 @@ def extract_data():
         temp_path = os.path.join(temp_dir, f"tmp_ocr_{current_user.id}_{filename}")
         file.save(temp_path)
 
-        data = extract_expense_data(temp_path)
+        data = extract_expense_data(temp_path, company=current_user.company)
         if not data:
             return jsonify({'error': 'No fue posible extraer datos del comprobante. Completa el formulario manualmente.'}), 422
 

@@ -128,7 +128,7 @@ def _render_pdf_first_page_to_png(pdf_path):
                 pass
 
 
-def _run_inference(client, model, prompt, base64_image, mime_type, timeout):
+def _run_inference(client, model, prompt, base64_image, mime_type, timeout, *, extra_body=None):
     response = client.chat.completions.create(
         model=model,
         messages=[
@@ -145,6 +145,7 @@ def _run_inference(client, model, prompt, base64_image, mime_type, timeout):
         ],
         temperature=0.1,
         timeout=timeout,
+        extra_body=extra_body,
     )
     return response.choices[0].message.content
 
@@ -171,12 +172,15 @@ def _try_single_provider(config, base64_image, mime_type):
         _breaker_record(key, False)
         return None
 
-    client = OpenAI(base_url=base_url, api_key=api_key)
+    client = OpenAI(base_url=base_url, api_key=api_key, default_headers=config.get('default_headers'))
     models_to_try = [m for m in [primary_model, fallback_model] if m]
     last_error = None
     for model in models_to_try:
         try:
-            content = _run_inference(client, model, prompt, base64_image, mime_type, timeout)
+            content = _run_inference(
+                client, model, prompt, base64_image, mime_type, timeout,
+                extra_body=config.get('extra_body'),
+            )
             parsed = _extract_json_payload(content)
             if parsed is not None:
                 _breaker_record(key, True)
@@ -194,7 +198,7 @@ def _try_single_provider(config, base64_image, mime_type):
     return None
 
 
-def extract_expense_data(image_path, config_override=None):
+def extract_expense_data(image_path, config_override=None, *, company=None):
     """
     Extrae datos de un recibo usando IA. Cadena: primario → fallback.
 
@@ -209,8 +213,8 @@ def extract_expense_data(image_path, config_override=None):
         config = config_override
         fallback_config = None
     else:
-        config = get_company_ocr_config()
-        fallback_config = get_company_ocr_fallback_config()
+        config = get_company_ocr_config(company)
+        fallback_config = get_company_ocr_fallback_config(company)
 
     if not config or not config.get('enabled'):
         current_app.logger.info('OCR deshabilitado o sin configurar. Skip.')

@@ -13,6 +13,7 @@ OCR_DEFAULT_CLOUD_MODEL = 'openai/gpt-4o-mini'
 OCR_DEFAULT_LOCAL_BASE_URL = 'http://localhost:11434/v1'
 OCR_DEFAULT_LOCAL_MODEL = 'llama3.2-vision'
 OCR_DEFAULT_TIMEOUT_SECONDS = 60
+PUGET_PUBLIC_URL = 'https://puget.sixmanager.io/v1'
 
 DEFAULT_CLOUD_PROMPT = """Analiza la imagen del recibo y devuelve EXACTAMENTE un JSON, sin texto adicional, sin explicaciones y sin markdown.
 
@@ -108,7 +109,7 @@ def _build_provider_config(settings, provider):
             timeout = OCR_DEFAULT_TIMEOUT_SECONDS
         if timeout <= 0:
             timeout = OCR_DEFAULT_TIMEOUT_SECONDS
-        return {
+        config = {
             'enabled': True,
             'provider': OCR_PROVIDER_LOCAL,
             'base_url': (settings.get('ocr_local_base_url') or OCR_DEFAULT_LOCAL_BASE_URL).strip(),
@@ -119,6 +120,10 @@ def _build_provider_config(settings, provider):
             'prompt': settings.get('ocr_local_prompt') or DEFAULT_LOCAL_PROMPT,
             'source': 'company',
         }
+        if config['base_url'].rstrip('/') == PUGET_PUBLIC_URL:
+            config['default_headers'] = {'User-Agent': 'SixAgentic/1.0'}
+            config['extra_body'] = {'chat_template_kwargs': {'enable_thinking': False}}
+        return config
 
     # OpenRouter (cloud)
     return {
@@ -163,6 +168,19 @@ def get_company_ocr_fallback_config(company=None):
         return None
 
     return config
+
+
+def get_ocr_model_headers(company, provider, base_url):
+    """El catálogo solo recibe la clave del proveedor y la URL configurados."""
+    config = get_company_ocr_config(company) or {}
+    if config.get('provider') != provider:
+        config = get_company_ocr_fallback_config(company) or {}
+    if config.get('provider') != provider or config['base_url'].rstrip('/') != base_url.rstrip('/'):
+        return {}
+    headers = dict(config.get('default_headers') or {})
+    if config.get('api_key'):
+        headers['Authorization'] = f"Bearer {config['api_key']}"
+    return headers
 
 
 def get_company_ocr_config_view(company):

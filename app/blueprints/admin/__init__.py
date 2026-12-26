@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 from app.services.email_service import get_company_email_settings_view, send_test_email
 from app.services.secrets_service import can_encrypt_settings, encrypt_setting
 from app.services.ocr_settings_service import (
-    get_company_ocr_config,
+    get_ocr_model_headers,
     get_company_ocr_config_view,
     test_ocr_connection,
     local_provider_presets,
@@ -868,12 +868,9 @@ def ocr_settings_models():
     provider = (request.args.get('provider') or '').strip().lower()
     try:
         if provider == 'openrouter':
-            config = get_company_ocr_config(current_user.company)
-            api_key = config.get('api_key') if config else None
-            headers = {}
-            if api_key:
-                headers['Authorization'] = f'Bearer {api_key}'
-            resp = _requests.get('https://openrouter.ai/api/v1/models', headers=headers, timeout=15)
+            base_url = 'https://openrouter.ai/api/v1'
+            headers = get_ocr_model_headers(current_user.company, provider, base_url)
+            resp = _requests.get(f'{base_url}/models', headers=headers, timeout=15)
             resp.raise_for_status()
             payload = resp.json() or {}
             models = [
@@ -887,11 +884,7 @@ def ocr_settings_models():
             base_url = (request.args.get('base_url') or '').strip().rstrip('/')
             if not base_url:
                 return jsonify({'ok': False, 'error': 'Falta base_url'}), 400
-            config = get_company_ocr_config(current_user.company)
-            api_key = (config or {}).get('api_key') if (config or {}).get('provider') == 'local' else None
-            headers = {}
-            if api_key:
-                headers['Authorization'] = f'Bearer {api_key}'
+            headers = get_ocr_model_headers(current_user.company, provider, base_url)
             resp = _requests.get(f'{base_url}/models', headers=headers, timeout=10)
             resp.raise_for_status()
             payload = resp.json() or {}
